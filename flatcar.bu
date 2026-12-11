@@ -282,9 +282,8 @@ passwd:
       # No SSH keys — the web account is the runtime daemon, not an interactive
       # operator. SSH is restricted to the core admin account (see sshd_config).
       # Ignition's useradd auto-allocates subuid/subgid ranges in /etc/sub{u,g}id.
-    - name: core
-      ssh_authorized_keys:
-        - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHzOTEaaLIk/vVAEGpfGZX1iuKGXiDhflxQsdBpKzyWC [EMAIL]
+   # - name: core
+   #   ssh_authorized_keys:
   groups:
     - name: web
       gid: 2000
