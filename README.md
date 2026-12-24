@@ -84,11 +84,15 @@ butane, caddy; curl/openssl for htmx), and `release` needs `gh`. `just check`
 aggregates the full non-mutating verification: `rust-check` (fmt-check, build,
 test, clippy) plus `htmx-check`.
 
+Use the [devcontainer CLI](https://github.com/devcontainers/cli) to create the
+container and run every Rust command inside it:
+
 ```bash
 # Build and start the dev container (mounts your workspace, installs toolchain)
 devcontainer up --workspace-folder .
 
 # Canonical Rust recipes, run inside the dev container
+devcontainer exec --workspace-folder . just rust-check
 devcontainer exec --workspace-folder . just fmt-check
 devcontainer exec --workspace-folder . just clippy
 devcontainer exec --workspace-folder . just test
@@ -126,15 +130,18 @@ the file, so a bad post is never served half-sanitized.
 
 ## Landlock sandbox
 
-The server sandboxes itself with Linux landlock before starting the tokio
-runtime. Worker threads inherit the restrictions:
+The server sandboxes itself with Linux landlock (ABI V10, `BestEffort`
+compatibility) before starting the tokio runtime. Worker threads inherit the
+restrictions:
 
 - **Filesystem**: posts are loaded into memory *before* the sandbox applies
   and the static assets are embedded into the binary at compile time, so the
   sandbox grants **no filesystem path**: all further reads and writes are
   denied.
-- **Network**: TCP listener is bound *before* sandboxing. After sandboxing, all
-  new `bind()`/`connect()` calls are denied (no outbound connections).
+- **Network**: the TCP listener is bound *before* sandboxing. After sandboxing,
+  all new TCP/UDP `bind()` calls and outbound TCP connects/UDP sends are denied.
+- **Scope**: abstract UNIX sockets and cross-process signals are confined to
+  the sandbox domain.
 
 If the kernel doesn't support landlock, the server logs a warning and continues
 without the sandbox. If landlock is supported but can't enforce, the server

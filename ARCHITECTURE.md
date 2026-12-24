@@ -150,14 +150,14 @@ The repo's `static/` directory is a **compile-time source**: `main.css`,
 
 ### 6. Runtime hardening layer — Landlock (`src/sandbox.rs`)
 Before the tokio runtime is created, `sandbox::apply()` restricts
-the process with a Linux landlock ruleset (ABI V9, `BestEffort` compatibility):
+the process with a Linux landlock ruleset (ABI V10, `BestEffort` compatibility):
 - **Filesystem**: **no filesystem path is granted.** `content/` is already in
   memory and the static assets are embedded into the binary at compile time,
   so the sandbox denies every further read and write.
-- **Network**: `BindTcp` and `ConnectTcp` are both handled with no port-grant
-  rules, so landlock denies all TCP binding (the listener is already bound
-  before sandboxing) and all outbound connects (the server makes no external
-  calls).
+- **Network**: `BindTcp`, `ConnectTcp`, `BindUdp`, and `ConnectSendUdp` are all
+  handled with no port-grant rules, so landlock denies all TCP and UDP binding
+  (the listener is already bound before sandboxing) and all outbound
+  connects/sends (the server makes no external calls).
 - **Scope**: abstract UNIX sockets and cross-process signals are scoped to the
   sandbox domain — the blog connects to no UNIX sockets and signals no other
   process, so both are confined against lateral movement within the pod.
@@ -186,6 +186,10 @@ Startup order is deliberate (each step justifies the next):
   UID 65532, `EXPOSE 3000`). The static assets are compiled into the binary,
   so no `static/` copy or env var is needed at runtime. `just` never reaches
   the scratch stage. Final image ~2.3MB, no shell/libc/package-manager.
+- **Devcontainer CLI** — local development and verification use the
+  `devcontainer` CLI (`devcontainer up --workspace-folder .`, then
+  `devcontainer exec --workspace-folder . just <recipe>`, e.g. `rust-check` or
+  `check`), so the toolchain and flags match CI.
 - **Justfile** — single source of truth for the Rust command flags (`--locked`,
   clippy `-D warnings`, …), shared by the devcontainer and CI
   (`devcontainers/ci` runs `just fmt-check` / `just build` + `just test` /

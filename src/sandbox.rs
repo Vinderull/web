@@ -1,10 +1,11 @@
 use anyhow::{Result, bail};
 
-// Using ABI V9 (the latest): covers basic filesystem rights plus
-// truncate, ioctl_dev, and the newer network access controls. Both BindTcp
-// and ConnectTcp are handled with no grant rules, so landlock denies all TCP
-// binding (the listener is bound before sandboxing) and all outbound connects
-// (the server makes no external calls).
+// Using ABI V10 (the latest): covers basic filesystem rights plus
+// truncate, ioctl_dev, and the newer network access controls. BindTcp,
+// ConnectTcp, BindUdp, and ConnectSendUdp are handled with no grant rules, so
+// landlock denies all TCP and UDP binding (the listener is bound before
+// sandboxing) and all outbound connects/sends (the server makes no external
+// calls).
 //
 // Abstract UNIX sockets and cross-process signals are scoped to the sandbox
 // domain: the blog neither connects to UNIX sockets nor signals other
@@ -18,11 +19,11 @@ mod linux {
         RulesetAttr, RulesetStatus, Scope,
     };
 
-    /// The newest Landlock ABI the sandbox requests (V9): basic filesystem rights
-    /// plus truncate, ioctl_dev, the network access controls, and the scope
+    /// The newest Landlock ABI the sandbox requests (V10): basic filesystem rights
+    /// plus truncate, ioctl_dev, TCP and UDP network access controls, and the scope
     /// domains. Kernels that only support an older ABI enforce a downgraded
     /// subset of these protections.
-    const REQUESTED_ABI: ABI = ABI::V9;
+    const REQUESTED_ABI: ABI = ABI::V10;
 
     pub fn apply() -> Result<()> {
         let abi = REQUESTED_ABI;
@@ -30,8 +31,7 @@ mod linux {
 
         let ruleset = Ruleset::default()
             .handle_access(access_all)?
-            .handle_access(AccessNet::BindTcp)?
-            .handle_access(AccessNet::ConnectTcp)?
+            .handle_access(AccessNet::from_all(abi))?
             .scope(Scope::AbstractUnixSocket | Scope::Signal)?
             .create()?;
 
@@ -83,8 +83,8 @@ mod linux {
         use super::*;
 
         #[test]
-        fn full_v9_enforcement_warns_nothing() {
-            assert_eq!(downgrade_warning(ABI::V9), None);
+        fn full_v10_enforcement_warns_nothing() {
+            assert_eq!(downgrade_warning(ABI::V10), None);
         }
 
         #[test]
@@ -95,7 +95,7 @@ mod linux {
                 "reports the effective ABI: {warning}"
             );
             assert!(
-                warning.contains("ABI V9"),
+                warning.contains("ABI V10"),
                 "reports the requested ABI: {warning}"
             );
             assert!(
@@ -127,6 +127,7 @@ mod linux {
                 ABI::V6,
                 ABI::V7,
                 ABI::V8,
+                ABI::V9,
             ] {
                 assert!(downgrade_warning(abi).is_some(), "{abi:?} must warn");
             }
