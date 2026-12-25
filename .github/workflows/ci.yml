@@ -13,10 +13,6 @@ on:
   release:
     types: [published]
 
-env:
-  CARGO_TERM_COLOR: always
-  CARGO_INCREMENTAL: 0  # Faster from-scratch builds in CI
-
 permissions:
   contents: read
 
@@ -30,6 +26,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: devcontainers/ci@513af61f4de4f75d37e4438f184ba4358f0fc1ca # v0.3.1900000450
         with:
+          # inheritEnv is false, so workflow env does not reach the container;
+          # forward the Cargo settings explicitly. From-scratch CI builds reuse
+          # no target cache and never debug binaries, so disable incremental
+          # state and DWARF generation.
+          env: |
+            CARGO_TERM_COLOR=always
+            CARGO_INCREMENTAL=0
+            CARGO_PROFILE_DEV_DEBUG=0
+            CARGO_PROFILE_TEST_DEBUG=0
           runCmd: just fmt-check
 
   test:
@@ -40,6 +45,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: devcontainers/ci@513af61f4de4f75d37e4438f184ba4358f0fc1ca # v0.3.1900000450
         with:
+          # inheritEnv is false, so workflow env does not reach the container;
+          # forward the Cargo settings explicitly. From-scratch CI builds reuse
+          # no target cache and never debug binaries, so disable incremental
+          # state and DWARF generation.
+          env: |
+            CARGO_TERM_COLOR=always
+            CARGO_INCREMENTAL=0
+            CARGO_PROFILE_DEV_DEBUG=0
+            CARGO_PROFILE_TEST_DEBUG=0
           runCmd: |
             just build
             just test
@@ -61,6 +75,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: devcontainers/ci@513af61f4de4f75d37e4438f184ba4358f0fc1ca # v0.3.1900000450
         with:
+          # inheritEnv is false, so workflow env does not reach the container;
+          # forward the Cargo settings explicitly. From-scratch CI builds reuse
+          # no target cache and never debug binaries, so disable incremental
+          # state and DWARF generation.
+          env: |
+            CARGO_TERM_COLOR=always
+            CARGO_INCREMENTAL=0
+            CARGO_PROFILE_DEV_DEBUG=0
+            CARGO_PROFILE_TEST_DEBUG=0
           runCmd: just clippy
 
   docker-build:
