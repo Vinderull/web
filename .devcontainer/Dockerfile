@@ -1,8 +1,7 @@
-ARG VARIANT="trixie"
 ARG MUSL_TARGET="x86_64-unknown-linux-musl"
 
 # ---- Dev stage (devcontainer base; toolchain source for builder) ----
-FROM mcr.microsoft.com/devcontainers/rust:${VARIANT} AS dev
+FROM mcr.microsoft.com/devcontainers/rust:trixie@sha256:b7d424781c0e8b5b2897f0c57cb69a15675cc2bbd260be24dce6e0672914830e AS dev
 ARG MUSL_TARGET
 # just (Debian package, trixie): the Justfile is the single source of truth
 # for the cargo flags the devcontainer and CI run. Stays in the dev/builder
